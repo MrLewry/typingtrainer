@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keyboard Quest 🎮</title>
+    <!-- Tailwind CSS for modern, premium styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Lexend', sans-serif;
+        }
+
+        /* Dyslexia-friendly Font Option styling override */
+        .dyslexic-font, .dyslexic-font * {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Lexend', sans-serif !important;
+            letter-spacing: 0.15em !important;
+            word-spacing: 0.3em !important;
+            line-height: 2.2 !important;
+        }
+
+        /* Active Physical Press - Instant blue feedback, cleared on keyup or fail-safe timer */
+        .key-pressed {
+            transform: translateY(2px) !important;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.2) !important;
+            background-color: #2563eb !important;
+            color: white !important;
+            border-color: #1d4ed8 !important;
+        }
+
+        /* Dynamic Visual Next-Key Assist Guide (Pulsing Amber) */
+        .guide-active {
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.5) !important;
+            background-color: #fef3c7 !important;
+            color: #78350f !important;
+            animation: pulse-border 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulse-border {
+            0%, 100% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.4); }
+            50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.8); }
+        }
+
+        /* Scrollbar aesthetics for the locked wrapping text box */
+        #typing-text-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        #typing-text-container::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        #typing-text-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col text-slate-800" onclick="initAudio()">
+
+    <header class="bg-gradient-to-r from-violet-900 to-indigo-900 text-white shadow-md px-4 py-2 flex flex-col sm:flex-row justify-between items-center gap-2">
+        <div class="flex items-center gap-2">
+            <div class="bg-indigo-600 p-1.5 rounded-lg text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h14a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-200">KEYBOARD QUEST 🎮</h1>
+                <p class="text-[10px] text-indigo-200">Train your fingers, level up your speed, and discover amazing facts!</p>
+            </div>
+        </div>
+        
+        <!-- Tab Switches -->
+        <div class="flex bg-indigo-950 p-1 rounded-lg">
+            <button id="btn-student-tab" onclick="switchTab('student')" class="px-4 py-1.5 rounded-md text-xs font-bold transition-all duration-200 bg-indigo-600 text-white shadow-sm">
+                🎓 Keyboard Training Mode
+            </button>
+            <button id="btn-teacher-tab" onclick="requestTeacherAccess()" class="px-4 py-1.5 rounded-md text-xs font-bold transition-all duration-200 text-indigo-200 hover:text-white">
+                🍎 Teacher Panel & Setup
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-3 md:p-4 flex flex-col justify-start">
+
+        <!-- SUCCESS/INFO ALERT MESSAGE BOX -->
+        <div id="alert-box" class="hidden fixed top-4 right-4 z-50 bg-emerald-600 text-white px-5 py-3 rounded-lg shadow-xl flex items-center gap-2 transition-all duration-300 transform translate-y-2">
+            <span class="text-lg">🏆</span>
+            <span id="alert-text" class="text-xs font-medium">Success message goes here.</span>
+        </div>
+
+        <!-- ==================== TEACHER PANEL ==================== -->
+        <section id="section-teacher" class="hidden space-y-4">
+            
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Create & Share Custom Practice Tasks</h2>
+                        <p class="text-xs text-slate-500">Generate lesson sequences aligned with the National Curriculum or paste custom items below.</p>
+                    </div>
+                    <!-- Lock Panel Button -->
+                    <button onclick="lockTeacherPanel()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold px-3 py-1.5 rounded-lg text-xs border border-rose-200 transition-all flex items-center gap-1.5">
+                        🔒 Lock Panel
+                    </button>
+                </div>
+
+                <!-- 5-Day Weekly AI text generator -->
+                <div class="bg-gradient-to-br from-indigo-50 to-sky-50/50 p-4 rounded-xl border border-indigo-100 mb-6">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-lg">🤖</span>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wide text-indigo-900">AI Curriculum Lesson Planner (Gemini)</h3>
+                    </div>
+                    
+                    <p class="text-[11px] text-slate-600 mb-4">
+                        Generate age-appropriate, UK-spelled curriculum lessons that target key pre-teaching vocabulary definitions.
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 items-end mb-4">
+                        <!-- Year group selection -->
+                        <div class="space-y-1">
+                            <label for="ai-year-group" class="block text-[10px] font-bold text-slate-700 uppercase">Target Year Group</label>
+                            <select id="ai-year-group" class="w-full p-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="Year 1">Year 1 & 2 (Key Stage 1)</option>
+                                <option value="Year 3">Year 3 & 4 (Lower KS2)</option>
+                                <option value="Year 6" selected>Year 5 & 6 (Upper KS2)</option>
+                            </select>
+                        </div>
+
+                        <!-- Generation quantity mode selection -->
+                        <div class="space-y-1">
+                            <label for="ai-gen-mode" class="block text-[10px] font-bold text-slate-700 uppercase">Lessons to Generate</label>
+                            <select id="ai-gen-mode" class="w-full p-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="1">1 Lesson (Today)</option>
+                                <option value="5" selected>5 Lessons (Monday - Friday)</option>
+                            </select>
+                        </div>
+
+                        <!-- Topic specification -->
+                        <div class="space-y-1">
+                            <label for="ai-topic" class="block text-[10px] font-bold text-slate-700 uppercase">Topic / Topic Title</label>
+                            <input id="ai-topic" type="text" class="w-full p-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="E.g., Photosynthesis, Romans, Fractions">
+                        </div>
+
+                        <!-- Generate button -->
+                        <button onclick="generateWeeklyLessonsWithAI()" id="btn-generate-ai" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg text-xs transition-all flex justify-center items-center gap-2 shadow-sm">
+                            <span id="ai-spinner" class="hidden animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent"></span>
+                            <span>🪄 Generate Lesson Content</span>
+                        </button>
+                    </div>
+
+                    <!-- Prompting Hints / Advice -->
+                    <div class="text-[10px] text-slate-500 bg-white/60 p-2.5 rounded-lg border border-slate-100">
+                        <strong class="text-indigo-950 block mb-0.5">💡 Suggested Curriculum Prompts:</strong>
+                        <ul class="list-disc list-inside space-y-0.5">
+                            <li><strong class="text-slate-700">Upper Key Stage 2:</strong> "The heart and circulatory system" or "Active and passive voice grammar"</li>
+                            <li><strong class="text-slate-500">Lower Key Stage 2:</strong> "The water cycle vocabulary" or "Roman invasion of Britain"</li>
+                        </ul>
+                    </div>
+
+                    <!-- AI Weekly Output Workspace (Dynamic Calendar Container) -->
+                    <div id="ai-weekly-container" class="hidden mt-4 pt-4 border-t border-indigo-100">
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="text-xs font-bold text-indigo-950 uppercase tracking-wider">📅 Generated Lesson Workspace:</h4>
+                            <span class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">✨ Content Ready! Copy below</span>
+                        </div>
+
+                        <!-- 5 Days Tabs Selector -->
+                        <div id="ai-tabs-container" class="flex border-b border-indigo-100 mb-3 overflow-x-auto gap-1">
+                            <button id="tab-day-Mon" onclick="showDayAI('Monday')" class="day-tab px-3 py-1.5 text-xs font-bold border-b-2 border-indigo-600 text-indigo-900 bg-indigo-50/50 rounded-t-lg">Monday</button>
+                            <button id="tab-day-Tue" onclick="showDayAI('Tuesday')" class="day-tab px-3 py-1.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">Tuesday</button>
+                            <button id="tab-day-Wed" onclick="showDayAI('Wednesday')" class="day-tab px-3 py-1.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">Wednesday</button>
+                            <button id="tab-day-Thu" onclick="showDayAI('Thursday')" class="day-tab px-3 py-1.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">Thursday</button>
+                            <button id="tab-day-Fri" onclick="showDayAI('Friday')" class="day-tab px-3 py-1.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">Friday</button>
+                        </div>
+
+                        <!-- Dynamic Display for Selected Day Content -->
+                        <div class="bg-white p-3.5 rounded-xl border border-indigo-100 space-y-3 shadow-inner">
+                            <div>
+                                <span class="text-[9px] uppercase tracking-wider font-extrabold text-indigo-600">Generated Text Focus</span>
+                                <p id="ai-day-text" class="text-xs font-medium text-slate-800 italic mt-0.5 leading-relaxed"></p>
+                            </div>
+                            <div class="flex gap-4 border-t border-slate-100 pt-2 text-[11px]">
+                                <div>
+                                    <span class="text-[9px] uppercase tracking-wider font-bold text-slate-400">Target Vocabulary</span>
+                                    <p id="ai-day-vocab" class="font-bold text-slate-700"></p>
+                                </div>
+                            </div>
+                            
+                            <!-- Actions for Selected Day -->
+                            <div class="border-t border-slate-100 pt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div class="space-y-1.5">
+                                    <span class="block text-[10px] font-bold text-slate-500">Method 1: Google Sites Lesson Code <span class="text-emerald-600 font-extrabold">(RECOMMENDED FOR GOOGLE SITES)</span></span>
+                                    <div class="flex gap-1.5">
+                                        <input id="ai-day-code" readonly type="text" class="w-full p-2 text-xs font-mono border rounded bg-slate-50 text-slate-700 focus:outline-none" value="">
+                                        <button onclick="copyElementText('ai-day-code', 'Lesson Code Copied!')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 rounded text-xs font-bold shrink-0 transition-all">📋 Copy</button>
+                                    </div>
+                                    <p class="text-[9px] text-slate-400">Perfect for Google Sites embedding. Students can paste this into the "Load Lesson Code" box.</p>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <span class="block text-[10px] font-bold text-slate-500">Method 2: Bookmark URL <span class="text-rose-600 font-extrabold">(RECOMMENDED FOR GITHUB PAGES)</span></span>
+                                    <div class="flex gap-1.5">
+                                        <input id="ai-day-url" readonly type="text" class="w-full p-2 text-xs font-mono border rounded bg-slate-50 text-slate-700 focus:outline-none" value="">
+                                        <button onclick="copyElementText('ai-day-url', 'Bookmark Link Copied!')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 rounded text-xs font-bold shrink-0 transition-all">📋 Copy</button>
+                                    </div>
+                                    <p class="text-[9.5px] text-emerald-600 font-semibold">💎 Success! This method works flawlessly on GitHub Pages. Teachers can post this link, and it loads automatically when clicked!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manual Input Option -->
+                <div class="space-y-1 border-t border-slate-100 pt-4">
+                    <label for="custom-text-input" class="block text-xs font-bold text-slate-700">Or, Paste Your Own Practice Text / Vocabulary:</label>
+                    <textarea id="custom-text-input" rows="3" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-xs text-slate-800 font-medium" placeholder="E.g., Photosynthesis is the chemical process by which plants use sunlight, carbon dioxide, and water to produce oxygen and sugars..."></textarea>
+                </div>
+
+                <!-- Manual sharing tool output -->
+                <div class="mt-3 pt-3 border-t border-slate-100 space-y-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-col justify-between gap-2">
+                            <div>
+                                <span class="bg-indigo-100 text-indigo-800 text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">Manual Code Creator</span>
+                                <h4 class="font-bold text-xs text-slate-900 mt-1">Generate Manual Lesson Code</h4>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="generateManualLessonCode()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-1.5 px-3 rounded-lg text-xs transition-all">
+                                    🔑 Create Lesson Code
+                                </button>
+                                <div class="flex items-center gap-1.5">
+                                    <input id="lesson-code-output" readonly type="text" class="w-full p-1.5 text-xs font-mono text-center border rounded bg-white text-slate-700 focus:outline-none" placeholder="Manual lesson code...">
+                                    <button onclick="copyElementText('lesson-code-output', 'Code Copied!')" class="bg-slate-200 hover:bg-slate-300 px-2.5 py-1.5 rounded text-xs font-bold text-slate-700">📋 Copy</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-col justify-between gap-2">
+                            <div>
+                                <span class="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">Manual URL Creator</span>
+                                <h4 class="font-bold text-xs text-slate-900 mt-1">Manual Bookmark URL</h4>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="generateAndSaveLink()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-3 rounded-lg text-xs transition-all">
+                                    🔗 Create Standalone URL
+                                </button>
+                                <div class="flex items-center gap-1.5">
+                                    <input id="generated-url-output" readonly type="text" class="w-full p-1.5 text-xs font-mono border rounded bg-white text-slate-700 focus:outline-none" placeholder="Manual URL link...">
+                                    <button onclick="copyElementText('generated-url-output', 'URL Link Copied!')" class="bg-slate-200 hover:bg-slate-300 px-2.5 py-1.5 rounded text-xs font-bold text-slate-700">📋 Copy</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scaffolding Notes / Pedagogical Support Guides -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-orange-50 border border-orange-200 p-4 rounded-xl">
+                    <h3 class="font-bold text-orange-950 flex items-center gap-2 text-xs mb-1.5">
+                        <span>🩹 Scaffold & Support (Struggling Learners)</span>
+                    </h3>
+                    <ul class="text-[11px] text-orange-900 space-y-1 list-disc list-inside">
+                        <li>Advise children to turn on <strong>Dyslexia Font Mode</strong> to boost visual reading contrast.</li>
+                        <li>Follow the physical placement table details to coordinate target fingers.</li>
+                    </ul>
+                </div>
+                <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-xl">
+                    <h3 class="font-bold text-indigo-950 flex items-center gap-2 text-xs mb-1.5">
+                        <span>🚀 Greater Depth & Extension (High Attainers)</span>
+                    </h3>
+                    <ul class="text-[11px] text-indigo-900 space-y-1 list-disc list-inside">
+                        <li>Encourage children to type blindly without looking down at the keyboard reference at all!</li>
+                        <li>Challenge pupils to target a perfect 100% accuracy score.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==================== STUDENT PRACTICE VIEW ==================== -->
+        <section id="section-student" class="space-y-3">
+            
+            <!-- Quick Info / Status Bar (Compact for Chromebook Layout) -->
+            <div class="bg-white p-2 px-3 rounded-xl border border-slate-200 shadow-sm flex justify-between items-center gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="bg-indigo-100 text-indigo-800 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider font-extrabold">ACTIVE QUEST 🌍</span>
+                    <span id="topic-label" class="font-bold text-indigo-900 truncate max-w-[150px] sm:max-w-none">Science Discovery Journey</span>
+                </div>
+                <div class="flex items-center gap-3 font-semibold text-xs">
+                    <!-- Dyslexia toggle -->
+                    <button id="toggle-dyslexia" onclick="toggleDyslexiaFont()" class="text-slate-500 hover:text-indigo-600 flex items-center gap-1 transition-all font-normal">
+                        <span>🔤 Dyslexia Font</span>
+                    </button>
+                    <!-- Sound toggle -->
+                    <button id="toggle-sounds" onclick="toggleSoundFeedback()" class="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 transition-all font-bold">
+                        <span id="sound-icon">🔊</span> Sounds On
+                    </button>
+                    <button onclick="openLessonCodeModal()" class="bg-indigo-100 text-indigo-800 px-2 py-1 rounded-lg hover:bg-indigo-200 transition-all flex items-center gap-1 font-bold">
+                        <span>🔑 Load Quest Code</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Ultra-Sleek Single-Line Stats Dashboard (Perfect for Chromebook Screen Budgets) -->
+            <div class="grid grid-cols-4 gap-2 text-center">
+                <div class="bg-white p-1.5 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-center">
+                    <span class="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Speed Rating</span>
+                    <span id="stat-wpm" class="text-lg font-black text-indigo-600 leading-none">0 <span class="text-[9px] font-medium text-slate-400">WPM</span></span>
+                </div>
+                <div class="bg-white p-1.5 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-center">
+                    <span class="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Accuracy Rating</span>
+                    <span id="stat-accuracy" class="text-lg font-black text-emerald-600 leading-none">100%</span>
+                </div>
+                <div class="bg-white p-1.5 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-center">
+                    <span class="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Quest Timer</span>
+                    <span id="stat-timer" class="text-lg font-black text-amber-500 leading-none">00:00</span>
+                </div>
+                <div class="bg-white p-1.5 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-center">
+                    <span class="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Quest Progress</span>
+                    <div class="flex items-center justify-center gap-1.5 mt-0.5 px-1">
+                        <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                            <div id="stat-progress-bar" class="bg-indigo-600 h-full transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                        <span id="stat-progress" class="text-xs font-bold text-slate-700">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chromebook Landscape-Friendly Interactive Guides Area (Keyboard Above Text) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+                
+                <!-- Quick Finger Anchor Placement Guide Column -->
+                <div class="lg:col-span-4 bg-gradient-to-br from-slate-900 to-indigo-950 text-white p-3 rounded-xl shadow-md flex flex-col justify-between gap-2">
+                    <div>
+                        <h3 class="text-xs font-bold mb-1.5 flex items-center gap-1.5 text-indigo-300 border-b border-indigo-800/60 pb-1">
+                            <span>🧭 Home Row Finger Placement</span>
+                        </h3>
+                        
+                        <!-- Anchoring Vector Map -->
+                        <div class="space-y-2 text-[10px]">
+                            <!-- Visual Stylized Flat Hands Vector Guide -->
+                            <div class="flex justify-center bg-indigo-950/50 p-2 rounded-lg border border-indigo-800/40">
+                                <svg id="hands-visualizer-svg" class="w-full h-[90px]" viewBox="0 0 240 100" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- LEFT HAND -->
+                                    <g id="visual-hand-left" transform="translate(10, 5)">
+                                        <!-- Hand Base/Wrist -->
+                                        <path d="M 15 90 C 15 65, 95 65, 95 90 Z" fill="#312e81" opacity="0.6" stroke="#4f46e5" stroke-width="1.5" />
+                                        <!-- Left Pinky (a) -->
+                                        <rect id="visual-finger-L5" class="finger-pill" x="18" y="35" width="10" height="40" rx="5" fill="#4338ca" stroke="#4f46e5" stroke-width="1" />
+                                        <text x="23" y="47" font-size="8" fill="#ffffff" font-weight="bold" text-anchor="middle" font-family="sans-serif">a</text>
+                                        <!-- Left Ring (s) -->
+                                        <rect id="visual-finger-L4" class="finger-pill" x="32" y="20" width="10" height="50" rx="5" fill="#4338ca" stroke="#4f46e5" stroke-width="1" />
+                                        <text x="37" y="32" font-size="8" fill="#ffffff" font-weight="bold" text-anchor="middle" font-family="sans-serif">s</text>
+                                        <!-- Left Middle (d) -->
+                                        <rect id="visual-finger-L3" class="finger-pill" x="46" y="12" width="10" height="55" rx="5" fill="#4338ca" stroke="#4f46e5" stroke-width="1" />
+                                        <text x="51" y="24" font-size="8" fill="#ffffff" font-weight="bold" text-anchor="middle" font-family="sans-serif">d</text>
+                                        <!-- Left Index (f) -->
+                                        <rect id="visual-finger-L2" class="finger-pill" x="60" y="18" width="10" height="50" rx="5" fill="#4338ca" stroke="#4f46e5" stroke-width="1" />
+                                        <text x="65" y="30" font-size="8" fill="#ffffff" font-weight="bold" text-anchor="middle" font-family="sans-serif">f</text>
+                                        <!-- Left Thumb (space) -->
+                                        <rect id="visual-finger-L1" class="finger-pill" x="78" y="48" width="10" height="30" rx="5" fill="#312e81" stroke="#4f46e5" stroke-width="1" transform="rotate(-25 83 63)" />
+                                        <text x="81" y="65" font-size="6" fill="#94a3b8" font-weight="bold" text-anchor="middle" font-family="sans-serif">_</text>
+                                        <text x="50" y="85" font-size="8" fill="#a5b4fc" font-weight="bold" text-anchor="middle" font-family="sans-serif">Left Hand</text>
+                                    </g>
+
+                                    <!-- RIGHT HAND -->
+                                    <g id="visual-hand-right" transform="translate(120, 5)">
+                                        <!-- Hand Base/Wrist -->
+                                        <path d="M 15 90 C 15 65, 95 65, 95 90 Z" fill="#312e81" opacity="0.6" stroke="#4f46e5" stroke-width="1.5" />
+                                        <!-- Right Thumb (space) -->
+                                        <rect id="visual-finger-R1" class="finger-pill" x="22" y="48" width="10" height="30" rx="5" fill="#312e81" stroke="#4f46e5" stroke-width="1" transform="rotate(25 27 63)" />
+                                        <text x="29" y="65" font-size="6" fill="#94a3b8" font-weight="bold" text-anchor="middle" font-family="sans-serif">_</text>
+                                        <!-- Right Index (j) -->
+                                        <rect id="visual-finger-R2" class="finger-pill" x="40" y="18" width="10" height="50" rx="5" fill="#4338ca" stroke="#4f46e5" stroke-width="1" />
+                                        <text x="45" y="30" font-size="8" fill="#ffffff" font-weight="bold" text-anchor="middle" font-family="sans-serif">j</text>
+                                        <!-- Right Middle (k) -->
+                                        <rect id="visual-finger-R3" class="finger-pill" x="54" y="12" width="10" height="55" rx="5" fill="#4338ca" stroke="#4f46e5" stroke-width="1" />
+                                        <text x="59" y="24" font-size="8" fill="#ffffff" font-weight="bold" text-anchor="middle" font-family="sans-serif">k</text>
+                                        <!-- Right Ring (l) -->
+                                        <rect id="visual-finger-R4" class="finger-pill" x="68" y="20" width="10" height="50" rx="5" fill="#4338ca" stroke="#4f46e5" stroke-width="1" />
+                                        <text x="73" y="32" font-size="8" fill="#ffffff" font-weight="bold" text-anchor="middle" font-family="sans-serif">l</text>
+                                        <!-- Right Pinky (;) -->
+                                        <rect id="visual-finger-R5" class="finger-pill" x="82" y="35" width="10" height="40" rx="5" fill="#4338ca" stroke="#4f46e5" stroke-width="1" />
+                                        <text x="87" y="47" font-size="8" fill="#ffffff" font-weight="bold" text-anchor="middle" font-family="sans-serif">;</text>
+                                        <text x="55" y="85" font-size="8" fill="#a5b4fc" font-weight="bold" text-anchor="middle" font-family="sans-serif">Right Hand</text>
+                                    </g>
+                                </svg>
+                            </div>
+                            <p class="text-slate-300 leading-tight text-center">
+                                Rest your fingers on the matching keys above. Feel the bumps on <strong class="text-amber-400">f</strong> and <strong class="text-amber-400">j</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Visual Active Fingering Prompt -->
+                    <div class="bg-slate-950/45 p-1.5 rounded-lg border border-indigo-800/40 flex items-center justify-between">
+                        <div class="text-left leading-tight w-full">
+                            <span class="text-[9px] text-slate-400 font-bold block uppercase tracking-wide">Next Target Finger:</span>
+                            <span id="active-finger-name" class="text-xs font-extrabold text-amber-300 uppercase tracking-wider block mt-0.5">Left Index</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Keyboard Visual Display (Optimised Chromebook Layout) -->
+                <div class="lg:col-span-8 bg-white p-3 rounded-xl border border-slate-200 shadow-md flex flex-col justify-center relative">
+                    <div class="flex justify-between items-center mb-1.5 z-10">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Interactive Keyboard Guide (Chromebook UK Layout)</span>
+                    </div>
+
+                    <!-- Interactive Relative Container wraps visual keys -->
+                    <div class="relative w-full" id="keyboard-overlay-wrapper">
+                        
+                        <!-- Main Keyboard Grid -->
+                        <div class="space-y-1 w-full select-none text-[10px]" id="virtual-keyboard">
+                            <!-- Row 1 -->
+                            <div class="flex justify-center gap-0.5">
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-`" data-key="`">`</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-1" data-key="1">1</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-2" data-key="2">2</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-3" data-key="3">3</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-4" data-key="4">4</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-5" data-key="5">5</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-6" data-key="6">6</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-7" data-key="7">7</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-8" data-key="8">8</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-9" data-key="9">9</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-0" data-key="0">0</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key--" data-key="-">-</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-=" data-key="=">=</div>
+                                <div class="kb-key w-12 h-7 md:w-14 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-[8px] text-slate-600 border-b border-slate-300 transition-all" id="key-backspace" data-key="backspace">backspace</div>
+                            </div>
+
+                            <!-- Row 2 -->
+                            <div class="flex justify-center gap-0.5">
+                                <div class="kb-key w-9 h-7 md:w-11 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-[8px] text-slate-600 border-b border-slate-300">tab</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-q" data-key="q">q</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-w" data-key="w">w</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-e" data-key="e">e</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-r" data-key="r">r</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-t" data-key="t">t</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-y" data-key="y">y</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-u" data-key="u">u</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-i" data-key="i">i</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-o" data-key="o">o</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-p" data-key="p">p</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-[" data-key="[">[</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-]" data-key="]">]</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-slate-600 border-b border-slate-300" id="key-\" data-key="\">\</div>
+                            </div>
+
+                            <!-- Row 3 -->
+                            <div class="flex justify-center gap-0.5">
+                                <div class="kb-key w-9 h-7 md:w-11 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-[8px] text-slate-600 border-b border-slate-300" id="key-search">🔍</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-a" data-key="a">a</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-s" data-key="s">s</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-d" data-key="d">d</div>
+                                <!-- Raised tactile bump on F -->
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex flex-col items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100 relative" id="key-f" data-key="f">
+                                    <span>f</span>
+                                    <div class="w-3 h-[1.5px] bg-slate-400 rounded absolute bottom-1"></div>
+                                </div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-g" data-key="g">g</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-h" data-key="h">h</div>
+                                <!-- Raised tactile bump on J -->
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex flex-col items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100 relative" id="key-j" data-key="j">
+                                    <span>j</span>
+                                    <div class="w-3 h-[1.5px] bg-slate-400 rounded absolute bottom-1"></div>
+                                </div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-k" data-key="k">k</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-l" data-key="l">l</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-;" data-key=";">;</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-'" data-key="'">'</div>
+                                <div class="kb-key w-10 md:w-12 h-7 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-slate-600 border-b border-slate-300 transition-all" id="key-enter" data-key="enter">enter ↵</div>
+                            </div>
+
+                            <!-- Row 4 -->
+                            <div class="flex justify-center gap-0.5">
+                                <div class="kb-key w-9 md:w-11 h-7 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-[8px] text-slate-600 border-b border-slate-300" id="key-shiftleft">shift</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-z" data-key="z">z</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-x" data-key="x">x</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-c" data-key="c">c</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-v" data-key="v">v</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-b" data-key="b">b</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-n" data-key="n">n</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-m" data-key="m">m</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-," data-key=",">,</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-." data-key=".">.</div>
+                                <div class="kb-key w-7 h-7 md:w-9 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key-/" data-key="/">/</div>
+                                <div class="kb-key w-10 md:w-12 h-7 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-[8px] text-slate-600 border-b border-slate-300" id="key-shiftright">shift</div>
+                            </div>
+
+                            <!-- Row 5 -->
+                            <div class="flex justify-center gap-0.5">
+                                <div class="kb-key w-10 md:w-12 h-7 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-slate-600 border-b border-slate-300">ctrl</div>
+                                <div class="kb-key w-9 h-7 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-slate-600 border-b border-slate-300">alt</div>
+                                <div class="kb-key flex-grow h-7 md:h-9 bg-slate-100 rounded-md flex items-center justify-center font-bold text-slate-700 border-b border-slate-300 transition-all duration-100" id="key- " data-key=" ">space</div>
+                                <div class="kb-key w-9 h-7 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-slate-600 border-b border-slate-300">alt</div>
+                                <div class="kb-key w-10 md:w-12 h-7 md:h-9 bg-slate-200 rounded-md flex items-center justify-center font-bold text-slate-600 border-b border-slate-300">ctrl</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Focus Typing Box (Optimised wrap logic to prevent running off-screen) -->
+            <div class="bg-white border border-indigo-100 p-4 md:p-5 rounded-xl shadow-md space-y-3 relative overflow-hidden">
+                <div class="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500"></div>
+                
+                <!-- Typing Text Display Area (Optimised wrapping to prevent off-screen shifting on small viewports) -->
+                <div id="typing-text-container" class="text-lg md:text-xl leading-relaxed text-slate-300 font-medium tracking-wide select-none focus:outline-none max-h-[110px] overflow-y-auto overflow-x-hidden pr-2 flex flex-wrap gap-x-1.5 gap-y-2" tabindex="0">
+                    <!-- Dynamic word blocks and spans injected here -->
+                </div>
+
+                <!-- Accessibility Audio and Control Actions -->
+                <div class="flex flex-wrap justify-center items-center gap-3">
+                    <div class="flex items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-lg p-1.5 px-3 shadow-sm">
+                        <span class="text-xs font-bold text-indigo-950 mr-1 flex items-center gap-1">🗣️ <span>Audio:</span></span>
+                        <button id="audio-play-btn" onclick="playAudio()" class="p-1 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-bold transition-all shadow-sm">Play</button>
+                        <button id="audio-pause-btn" onclick="pauseAudio()" class="p-1 px-3 bg-amber-500 hover:bg-amber-600 text-white rounded-md text-xs font-bold transition-all shadow-sm">Pause</button>
+                        <button id="audio-stop-btn" onclick="stopAudio()" class="p-1 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-xs font-bold transition-all shadow-sm">Stop</button>
+                    </div>
+                    <button id="btn-restart" onclick="restartPractice()" class="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5">
+                        🔄 Restart Practice
+                    </button>
+                    <!-- Quick Offline Randomizer -->
+                    <button onclick="loadRandomQuest()" class="px-4 py-1.5 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5">
+                        🎲 Randomise Quest
+                    </button>
+                </div>
+                <div class="text-center">
+                    <p class="text-[10px] text-slate-400 mt-1">👉 Click on the words above and start typing to begin the challenge!</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Load Lesson Code Modal (Google Sites Custom Embed Support) -->
+        <div id="lesson-code-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl p-5 max-w-sm w-full shadow-xl border border-indigo-100 space-y-3">
+                <div class="flex justify-between items-center border-b pb-1.5">
+                    <h3 class="text-sm font-bold text-slate-900">🔑 Load Custom Lesson</h3>
+                    <button onclick="closeLessonCodeModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+                </div>
+                <p class="text-[11px] text-slate-500">
+                    If your teacher provided a Lesson Code, paste it below to load your custom morning work task.
+                </p>
+                <div class="space-y-2">
+                    <input id="lesson-code-input" type="text" class="w-full p-2 border border-slate-300 rounded-lg font-mono text-center text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="Paste SCH-TCH-... code here">
+                    <button onclick="loadFromLessonCode()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg transition-all text-xs shadow-sm">
+                        Load Practice Text
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Teacher Password Modal (Requiring secure entry) -->
+        <div id="teacher-password-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl p-5 max-w-sm w-full shadow-xl border border-indigo-100 space-y-3">
+                <div class="flex justify-between items-center border-b pb-1.5">
+                    <h3 class="text-sm font-bold text-slate-900">🍎 Staff Password Required</h3>
+                    <button onclick="closeTeacherPasswordModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+                </div>
+                <p class="text-[11px] text-slate-500">
+                    Enter the staff password to open the setup and sharing workspace.
+                </p>
+                <div class="space-y-2">
+                    <input id="teacher-pw-field" type="password" onkeydown="handlePwKeydown(event)" class="w-full p-2 border border-slate-300 rounded-lg text-center text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="Enter staff password">
+                    <p id="pw-error-msg" class="text-[10px] text-rose-600 font-semibold text-center hidden">⚠️ Incorrect password. Hint: default is "StaffType!"</p>
+                    <button onclick="submitTeacherPassword()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg transition-all text-xs shadow-sm">
+                        Unlock Setup Tab
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completion Modal Popup Box -->
+        <div id="completion-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl border border-indigo-100 text-center space-y-4 transform scale-95 transition-all">
+                <div class="text-4xl">🎓🏆🌟</div>
+                <h3 class="text-xl font-extrabold text-slate-900">Morning Practice Complete!</h3>
+                <p class="text-slate-600 text-xs">
+                    Excellent work! You have finished today's typing practice and reinforced your classroom topic vocabulary. Show your teacher your final stats!
+                </p>
+
+                <!-- Final Stats Review Card -->
+                <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl grid grid-cols-2 gap-3">
+                    <div>
+                        <span class="block text-[10px] uppercase text-slate-400 font-bold">Your Speed</span>
+                        <span id="final-wpm" class="text-lg font-black text-indigo-700">0 WPM</span>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] uppercase text-slate-400 font-bold">Accuracy Rating</span>
+                        <span id="final-accuracy" class="text-lg font-black text-emerald-700">100%</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button onclick="restartPractice(); closeCompletionModal();" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-lg text-xs transition-all">
+                        🔄 Practice Again
+                    </button>
+                    <button onclick="closeCompletionModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-lg text-xs transition-all">
+                        Dismiss
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 text-slate-400 text-center py-4 text-[10px] border-t border-slate-800">
+        <p>© 2026 School Morning Work Booster. Built for the National Curriculum.</p>
+        <p class="mt-0.5 text-slate-600">Encourage healthy hand postures & keyboard muscle memory early!</p>
+    </footer>
+
+    <!-- Audio Synthesis Logic (No external assets required!) -->
+    <script>
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        // Securely resumes audio context context on first page click to unlock sandbox blockages
+        function initAudio() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new AudioCtx();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (err) {
+                console.warn("AudioContext setup blocked by sandboxed iframe security policies:", err);
+            }
+        }
+
+        function playSynthSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return; // audio Context blocked or unsupported in Google Sites sandbox
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(450, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.05);
+                    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.05);
+                } else if (type === 'correct-word') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.15);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.15);
+                } else if (type === 'victory') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const subOsc = audioCtx.createOscillator();
+                        const subGain = audioCtx.createGain();
+                        subOsc.type = 'sine';
+                        subOsc.frequency.setValueAtTime(freq, audioCtx.currentTime + (idx * 0.1));
+                        subOsc.connect(subGain);
+                        subGain.connect(audioCtx.destination);
+                        subGain.gain.setValueAtTime(0.08, audioCtx.currentTime + (idx * 0.1));
+                        subGain.gain.linearRampToValueAtTime(0.005, blockTime = audioCtx.currentTime + (idx * 0.1) + 0.3);
+                        subOsc.start(audioCtx.currentTime + (idx * 0.1));
+                        subOsc.stop(audioCtx.currentTime + (idx * 0.1) + 0.35);
+                    });
+                }
+            } catch (err) {
+                console.warn("Audio synthesis issue: ", err);
+            }
+        }
+    </script>
+
+    <!-- Core App Logic -->
+    <script>
+        const fallbackDefaultText = "The human circulatory system consists of the heart, blood vessels, and blood. The heart pumps oxygenated blood from the lungs to the rest of the body through thick arteries, while thin veins return deoxygenated blood back to the heart.";
+
+        const primarySchoolQuests = [
+            {
+                topic: "Solar System Fact",
+                text: "The Solar System has eight planets orbiting the Sun. Earth is the third planet and the only one known to support life, with liquid water and a protective atmosphere."
+            },
+            {
+                topic: "Roman Britain",
+                text: "The Romans invaded Britain in forty-three AD. They built straight roads, stone villas, public baths, and defensive forts like Hadrian's Wall in the north of England."
+            },
+            {
+                topic: "How Rivers Flow",
+                text: "Rainwater flows down hills to form streams, which merge into wider rivers. Rivers eventually empty into the salty sea at a wide point called an estuary."
+            },
+            {
+                topic: "Desert Camels",
+                text: "Camels are beautifully adapted to survive in dry deserts. They store fat in their humps for energy, have wide feet for walking on sand, and long eyelashes to keep dust out."
+            },
+            {
+                topic: "Reflecting Light",
+                text: "Light travels in straight lines from a source. When light hitting a shiny surface bounces off, we call this reflection. It allows us to see our own image in a flat mirror."
+            },
+            {
+                topic: "Maths Polygons",
+                text: "A regular polygon has equal sides and equal angles. A square has four equal sides, while a regular hexagon has six sides. The angles inside a triangle always add up to one hundred and eighty degrees."
+            },
+            {
+                topic: "Viking Longships",
+                text: "Viking longships were fast, wooden boats designed for raiding and trading. They had flat bottoms, allowing them to sail down shallow rivers and land directly on sandy beaches."
+            },
+            {
+                topic: "Plant Photosynthesis",
+                text: "Plants use a process called photosynthesis to make their own food. Using green chlorophyll, they absorb sunlight, water, and carbon dioxide to produce oxygen and sugars."
+            },
+            {
+                topic: "Erupting Volcanoes",
+                text: "Volcanoes are openings in the Earth's crust. When pressure builds up, hot liquid rock called magma erupts onto the surface, where it is known as lava."
+            },
+            {
+                topic: "Prefixes & Suffixes",
+                text: "Prefixes are letters added to the beginning of a word to alter its meaning, like turning happy into unhappy. Suffixes are added to the end, such as turning quick into quickly."
+            }
+        ];
+
+        const keyFingerMap = {
+            'q': 'L5', 'a': 'L5', 'z': 'L5', '1': 'L5', '`': 'L5',
+            'w': 'L4', 's': 'L4', 'x': 'L4', '2': 'L4',
+            'e': 'L3', 'd': 'L3', 'c': 'L3', '3': 'L3',
+            'r': 'L2', 'f': 'L2', 'v': 'L2', '4': 'L2', 't': 'L2', 'g': 'L2', 'b': 'L2', '5': 'L2',
+            ' ': 'L1',
+            'y': 'R2', 'h': 'R2', 'n': 'R2', '6': 'R2', 'u': 'R2', 'j': 'R2', 'm': 'R2', '7': 'R2',
+            'i': 'R3', 'k': 'R3', ',': 'R3', '8': 'R3',
+            'o': 'R4', 'l': 'R4', '.': 'R4', '9': 'R4',
+            'p': 'R5', ';': 'R5', '/': 'R5', '0': 'R5', '-': 'R5', '=': 'R5', "'": 'R5', '[': 'R5', ']': 'R5', 'enter': 'R5', 'backspace': 'R5'
+        };
+
+        const fingerNames = {
+            'L5': 'Left Pinky', 'L4': 'Left Ring', 'L3': 'Left Middle', 'L2': 'Left Index', 'L1': 'Left Thumb',
+            'R1': 'Right Thumb', 'R2': 'Right Index', 'R3': 'Right Middle', 'R4': 'Right Ring', 'R5': 'Right Pinky'
+        };
+
+        // Master App State
+        let targetText = fallbackDefaultText;
+        let currentIndex = 0;
+        let errorsCount = 0;
+        let typedCharactersCount = 0;
+        let isPlaying = false;
+        let startTime = null;
+        let timerInterval = null;
+        let soundEnabled = true;
+        let isTeacherUnlocked = false;
+        const TEACHER_PASSWORD_HASH = "StaffType!";
+
+        // Weekly AI Generation State
+        let weeklyLessons = []; // Holds lesson objects
+
+        // Speech Synth Manager State
+        const synth = window.speechSynthesis;
+        let currentUtterance = null;
+        let isSpeechPaused = false;
+
+        // =========================================================================
+        // 🔑 GOOGLE SITES STABLE DEPLOYMENT API KEY CONFIGURATION:
+        // Paste your Gemini API key inside the quotes below before uploading your site.
+        // E.g., const apiKey = "AQ.Ab8RN6IWv3Eihj3TCfmDee4Tv383XFPFs25jz0_0Aa9O9jtDjA";
+        // =========================================================================
+        const apiKey = "AQ.Ab8RN6IWv3Eihj3TCfmDee4Tv383XFPFs25jz0_0Aa9O9jtDjA"; 
+
+        window.onload = function() {
+            // Check for shared custom text parameter in URL (perfect for standalone GitHub Pages hosting!)
+            const params = new URLSearchParams(window.location.search);
+            const encodedText = params.get('text');
+            if (encodedText) {
+                try {
+                    // Safe UTF-8 Base64 decoding wrapper to prevent crashes on non-ASCII symbols like £
+                    const decoded = decodeURIComponent(escape(atob(encodedText)));
+                    if (decoded && decoded.trim().length > 0) {
+                        targetText = decoded;
+                        document.getElementById('topic-label').textContent = "Custom Classroom Task";
+                    }
+                } catch(e) {
+                    console.error("Failed to decode shared classroom URL: ", e);
+                }
+            }
+
+            document.getElementById('custom-text-input').value = targetText;
+            switchTab('student');
+            buildTypingInterface();
+            setupKeyboardEventListeners();
+            updateAudioButtonsUI();
+        };
+
+        // ==================== RE-CONFIGURED ACCESSIBILITY AUDIO CONTROLLER ====================
+        function playAudio() {
+            if (!synth) {
+                showBannerAlert("Text-to-speech is not supported on this browser.", "error");
+                return;
+            }
+            initAudio(); // Unlock audio context
+            
+            if (isSpeechPaused) {
+                synth.resume();
+                isSpeechPaused = false;
+                updateAudioButtonsUI();
+                return;
+            }
+            
+            synth.cancel(); // Terminate existing tracks
+            
+            currentUtterance = new SpeechSynthesisUtterance(targetText);
+            currentUtterance.lang = 'en-GB';
+            
+            currentUtterance.onend = function() {
+                currentUtterance = null;
+                isSpeechPaused = false;
+                updateAudioButtonsUI();
+            };
+            
+            currentUtterance.onerror = function() {
+                currentUtterance = null;
+                isSpeechPaused = false;
+                updateAudioButtonsUI();
+            };
+
+            synth.speak(currentUtterance);
+            isSpeechPaused = false;
+            updateAudioButtonsUI();
+        }
+
+        function pauseAudio() {
+            if (synth && synth.speaking && !isSpeechPaused) {
+                synth.pause();
+                isSpeechPaused = true;
+                updateAudioButtonsUI();
+            }
+        }
+
+        function stopAudio() {
+            if (synth) {
+                synth.cancel();
+                isSpeechPaused = false;
+                currentUtterance = null;
+                updateAudioButtonsUI();
+            }
+        }
+
+        function updateAudioButtonsUI() {
+            const playBtn = document.getElementById('audio-play-btn');
+            
+            if (!playBtn) return;
+
+            if (synth && synth.speaking) {
+                if (isSpeechPaused) {
+                    playBtn.textContent = "Resume";
+                    playBtn.className = "p-1 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold transition-all shadow-sm";
+                } else {
+                    playBtn.textContent = "Playing...";
+                    playBtn.className = "p-1 px-3 bg-indigo-400 text-white rounded-md text-xs font-bold cursor-not-allowed shadow-sm";
+                }
+            } else {
+                playBtn.textContent = "Play";
+                playBtn.className = "p-1 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-bold transition-all shadow-sm";
+            }
+        }
+
+        // ==================== RANDOMIZER FUNCTION ====================
+        function loadRandomQuest() {
+            const currentTopic = document.getElementById('topic-label').textContent;
+            let index = Math.floor(Math.random() * primarySchoolQuests.length);
+            
+            // Loop once to make sure we don't pick the identical topic back-to-back
+            if (primarySchoolQuests[index].topic === currentTopic && primarySchoolQuests.length > 1) {
+                index = (index + 1) % primarySchoolQuests.length;
+            }
+
+            const selection = primarySchoolQuests[index];
+            targetText = selection.text;
+            document.getElementById('topic-label').textContent = selection.topic;
+            
+            showBannerAlert("Loaded Quest: " + selection.topic, "success");
+            restartPractice();
+        }
+
+        // ==================== STUDENT PRACTICE TOGGLES ====================
+        function toggleDyslexiaFont() {
+            const container = document.getElementById('typing-text-container');
+            const btn = document.getElementById('toggle-dyslexia');
+            
+            if (!container || !btn) return;
+
+            if (container.classList.contains('dyslexic-font')) {
+                container.classList.remove('dyslexic-font');
+                btn.className = "text-slate-500 hover:text-indigo-600 flex items-center gap-1 transition-all font-normal";
+                showBannerAlert("Standard font activated.", "success");
+            } else {
+                container.classList.add('dyslexic-font');
+                btn.className = "text-indigo-600 hover:text-indigo-700 flex items-center gap-1 transition-all font-bold";
+                showBannerAlert("Dyslexia-friendly font activated!", "success");
+            }
+        }
+
+        function toggleSoundFeedback() {
+            const btn = document.getElementById('toggle-sounds');
+            const icon = document.getElementById('sound-icon');
+            
+            if (!btn || !icon) return;
+
+            soundEnabled = !soundEnabled;
+            
+            if (soundEnabled) {
+                icon.textContent = "🔊";
+                btn.className = "text-emerald-600 hover:text-emerald-700 flex items-center gap-1 transition-all font-bold";
+                showBannerAlert("Sounds Enabled.", "success");
+                playSynthSound('click');
+            } else {
+                icon.textContent = "🔇";
+                btn.className = "text-slate-400 hover:text-indigo-600 flex items-center gap-1 transition-all font-normal";
+                showBannerAlert("Sounds Muted.", "success");
+            }
+        }
+
+        function requestTeacherAccess() {
+            if (isTeacherUnlocked) {
+                switchTab('teacher');
+            } else {
+                openTeacherPasswordModal();
+            }
+        }
+
+        function openTeacherPasswordModal() {
+            document.getElementById('pw-error-msg').classList.add('hidden');
+            document.getElementById('teacher-pw-field').value = '';
+            document.getElementById('teacher-password-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('teacher-pw-field').focus(), 150);
+        }
+
+        function closeTeacherPasswordModal() {
+            document.getElementById('teacher-password-modal').classList.add('hidden');
+        }
+
+        function handlePwKeydown(e) {
+            if (e.key === 'Enter') {
+                submitTeacherPassword();
+            }
+        }
+
+        function submitTeacherPassword() {
+            const enteredPw = document.getElementById('teacher-pw-field').value.trim();
+            if (enteredPw === TEACHER_PASSWORD_HASH) {
+                isTeacherUnlocked = true;
+                closeTeacherPasswordModal();
+                switchTab('teacher');
+                showBannerAlert("Staff Access Granted!", "success");
+            } else {
+                document.getElementById('pw-error-msg').classList.remove('hidden');
+                playSynthSound('error');
+            }
+        }
+
+        function lockTeacherPanel() {
+            isTeacherUnlocked = false;
+            switchTab('student');
+            showBannerAlert("Teacher setup panel locked.", "success");
+        }
+
+        function switchTab(tab) {
+            const studentSec = document.getElementById('section-student');
+            const teacherSec = document.getElementById('section-teacher');
+            const studentBtn = document.getElementById('btn-student-tab');
+            const teacherBtn = document.getElementById('btn-teacher-tab');
+
+            if (tab === 'student') {
+                studentSec.classList.remove('hidden');
+                teacherSec.classList.add('hidden');
+                studentBtn.className = "px-4 py-1.5 rounded-md text-xs font-bold transition-all duration-200 bg-indigo-600 text-white shadow-sm";
+                teacherBtn.className = "px-4 py-1.5 rounded-md text-xs font-bold transition-all duration-200 text-indigo-200 hover:text-white";
+                setTimeout(() => document.getElementById('typing-text-container').focus(), 100);
+            } else {
+                studentSec.classList.add('hidden');
+                teacherSec.classList.remove('hidden');
+                studentBtn.className = "px-4 py-1.5 rounded-md text-xs font-bold transition-all duration-200 text-indigo-200 hover:text-white";
+                teacherBtn.className = "px-4 py-1.5 rounded-md text-xs font-bold transition-all duration-200 bg-indigo-600 text-white shadow-sm";
+            }
+        }
+
+        // Manual generator code
+        function generateManualLessonCode() {
+            const textValue = document.getElementById('custom-text-input').value.trim();
+            if (!textValue) {
+                showBannerAlert("Please enter some text in the box first!", "error");
+                return;
+            }
+            try {
+                // Safe UTF-8 Base64 encoding wrapper to prevent crashes on non-ASCII symbols like £
+                const encoded = btoa(unescape(encodeURIComponent(textValue)));
+                const lessonCode = `SCH-TCH-${encoded}`;
+                document.getElementById('lesson-code-output').value = lessonCode;
+                showBannerAlert("Manual Lesson Code Generated!", "success");
+            } catch (err) {
+                showBannerAlert("Error generating Lesson Code.", "error");
+            }
+        }
+
+        // Standalone URL link generator
+        function generateAndSaveLink() {
+            const textValue = document.getElementById('custom-text-input').value.trim();
+            if (!textValue) {
+                showBannerAlert("Error: Please write or select a practice text first!", "error");
+                return;
+            }
+
+            try {
+                // Safe UTF-8 Base64 encoding wrapper to prevent crashes on non-ASCII symbols like £
+                const encoded = btoa(unescape(encodeURIComponent(textValue)));
+                const currentOrigin = window.location.origin + window.location.pathname;
+                const finalUrl = `${currentOrigin}?text=${encoded}`;
+                
+                document.getElementById('generated-url-output').value = finalUrl;
+                
+                targetText = textValue;
+                document.getElementById('topic-label').textContent = "Custom Classroom Task";
+                buildTypingInterface();
+                restartPractice();
+
+                showBannerAlert("Success! Copy the link and share with children.", "success");
+            } catch (e) {
+                showBannerAlert("Something went wrong generating the link.", "error");
+            }
+        }
+
+        // Robust Copy Utility
+        function copyElementText(elementId, successMsg) {
+            const inputElement = document.getElementById(elementId);
+            if (!inputElement.value) {
+                showBannerAlert("Generate the code/link first!", "error");
+                return;
+            }
+            inputElement.select();
+            inputElement.setSelectionRange(0, 99999);
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showBannerAlert(successMsg, "success");
+                } else {
+                    throw new Error("execCommand failed");
+                }
+            } catch (err) {
+                navigator.clipboard.writeText(inputElement.value).then(() => {
+                    showBannerAlert(successMsg, "success");
+                }).catch(() => {
+                    showBannerAlert("Copying failed. Please press Ctrl+C to copy manually.", "error");
+                });
+            }
+        }
+
+        // Modal Controls
+        function openLessonCodeModal() {
+            document.getElementById('lesson-code-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('lesson-code-input').focus(), 150);
+        }
+
+        function closeLessonCodeModal() {
+            document.getElementById('lesson-code-modal').classList.add('hidden');
+        }
+
+        function loadFromLessonCode() {
+            const rawCode = document.getElementById('lesson-code-input').value.trim();
+            if (!rawCode) {
+                showBannerAlert("Please paste a code first!", "error");
+                return;
+            }
+
+            if (!rawCode.startsWith("SCH-TCH-")) {
+                showBannerAlert("Invalid format. Code must start with 'SCH-TCH-'", "error");
+                return;
+            }
+
+            try {
+                const encodedPart = rawCode.substring(8);
+                const decoded = decodeURIComponent(escape(atob(encodedPart)));
+                if (decoded && decoded.trim().length > 0) {
+                    targetText = decoded;
+                    document.getElementById('topic-label').textContent = "Custom Task Loaded!";
+                    closeLessonCodeModal();
+                    restartPractice();
+                    showBannerAlert("Custom Lesson loaded successfully!", "success");
+                } else {
+                    throw new Error("Empty text decoded");
+                }
+            } catch (err) {
+                showBannerAlert("Could not parse this Lesson Code.", "error");
+            }
+        }
+
+        function showBannerAlert(msg, type = "success") {
+            const box = document.getElementById('alert-box');
+            const text = document.getElementById('alert-text');
+            
+            text.textContent = msg;
+            if (type === "success") {
+                box.className = "fixed top-4 right-4 z-50 bg-emerald-600 text-white px-5 py-3 rounded-lg shadow-xl flex items-center gap-2 transition-all duration-300 transform translate-y-0 text-xs";
+            } else {
+                box.className = "fixed top-4 right-4 z-50 bg-rose-600 text-white px-5 py-3 rounded-lg shadow-xl flex items-center gap-2 transition-all duration-300 transform translate-y-0 text-xs";
+            }
+            
+            box.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Splits text into cohesive word containers so they wrap naturally without breaking mid-word.
+        function buildTypingInterface() {
+            const container = document.getElementById('typing-text-container');
+            container.innerHTML = '';
+            
+            const words = targetText.split(' ');
+            let charGlobalIndex = 0;
+            
+            words.forEach((word, wordIdx) => {
+                // Word container keeps letters together on screen wraps
+                const wordSpan = document.createElement('span');
+                wordSpan.className = "inline-block whitespace-nowrap";
+                
+                for (let i = 0; i < word.length; i++) {
+                    const charSpan = document.createElement('span');
+                    charSpan.id = `char-${charGlobalIndex}`;
+                    charSpan.textContent = word[i];
+                    charSpan.className = "text-slate-400 border-b-2 border-transparent transition-all duration-100";
+                    wordSpan.appendChild(charSpan);
+                    charGlobalIndex++;
+                }
+                
+                container.appendChild(wordSpan);
+                
+                // Append space span separating words
+                if (wordIdx < words.length - 1) {
+                    const spaceSpan = document.createElement('span');
+                    spaceSpan.id = `char-${charGlobalIndex}`;
+                    spaceSpan.innerHTML = "&nbsp;";
+                    spaceSpan.className = "text-slate-300 border-b-2 border-transparent transition-all duration-100 inline-block";
+                    container.appendChild(spaceSpan);
+                    charGlobalIndex++;
+                }
+            });
+            
+            highlightActiveChar();
+        }
+
+        // Highlighting engine: scrolls container vertically while preventing master window shifts
+        function highlightActiveChar() {
+            for (let i = 0; i < targetText.length; i++) {
+                const el = document.getElementById(`char-${i}`);
+                if (el) el.classList.remove('bg-indigo-100', 'text-indigo-900', 'border-indigo-600');
+            }
+
+            const currentEl = document.getElementById(`char-${currentIndex}`);
+            if (currentEl) {
+                currentEl.classList.add('bg-indigo-100', 'text-indigo-950', 'border-indigo-600');
+                
+                // Safe browser sandbox-friendly scrolling metrics
+                try {
+                    const container = document.getElementById('typing-text-container');
+                    const containerRect = container.getBoundingClientRect();
+                    const elRect = currentEl.getBoundingClientRect();
+                    
+                    if (elRect.bottom > containerRect.bottom) {
+                        container.scrollTop += (elRect.bottom - containerRect.bottom) + 8;
+                    } else if (elRect.top < containerRect.top) {
+                        container.scrollTop -= (containerRect.top - elRect.top) + 8;
+                    }
+                } catch (scrollErr) {
+                    console.warn("Isolate viewport offset exception safely ignored:", scrollErr);
+                }
+                
+                const targetChar = targetText[currentIndex]; // Retain raw case to check Shift modifier
+                guideKeyboardFingerHighlight(targetChar);
+            }
+        }
+
+        // Upgraded Guide Engine: Supports detailed Chromebook alignment & active Capital Shift instructions
+        function guideKeyboardFingerHighlight(char) {
+            // 1. Reset all visual target guides on keycaps
+            document.querySelectorAll('.kb-key').forEach(el => {
+                el.classList.remove('guide-active');
+            });
+
+            // 2. Reset active finger visual highlight on the SVG Vector Hands
+            document.querySelectorAll('.finger-pill').forEach(fingerPill => {
+                fingerPill.classList.remove('finger-active');
+            });
+
+            let lookupKey = char.toLowerCase();
+            let fingerCode = 'L1'; // Default base layout maps to Spacebar Thumb
+
+            if (lookupKey === ' ') {
+                lookupKey = ' ';
+            }
+
+            if (keyFingerMap[lookupKey]) {
+                fingerCode = keyFingerMap[lookupKey];
+            }
+
+            // Detect if target character is uppercase, requiring Shift
+            const isUppercase = (char !== char.toLowerCase() && char.match(/[A-Z]/));
+
+            if (isUppercase) {
+                // Determine opposite Shift key depending on letter finger hand
+                let shiftKeyId = 'key-shiftright';
+                let shiftFinger = 'R5'; // Right pinky
+
+                if (fingerCode.startsWith('R')) {
+                    // Right-hand letter key -> press Left Shift
+                    shiftKeyId = 'key-shiftleft';
+                    shiftFinger = 'L5'; // Left pinky
+                } else if (fingerCode.startsWith('L') && fingerCode !== 'L1') {
+                    // Left-hand letter key -> press Right Shift
+                    shiftKeyId = 'key-shiftright';
+                    shiftFinger = 'R5'; // Right pinky
+                }
+
+                // Activate Shift modifier visual components on keyboard
+                const shiftEl = document.getElementById(shiftKeyId);
+                if (shiftEl) {
+                    shiftEl.classList.add('guide-active');
+                }
+
+                // Activate Shift modifier visual on SVG Vector Hand
+                const shiftFingerPill = document.getElementById(`visual-finger-${shiftFinger}`);
+                if (shiftFingerPill) {
+                    shiftFingerPill.classList.add('finger-active');
+                }
+
+                // Update instruction label with dynamic guide to hold Shift
+                document.getElementById('active-finger-name').innerHTML = 
+                    `<span class="text-rose-400 font-extrabold animate-pulse">HOLD SHIFT (${fingerNames[shiftFinger]})</span> + <span class="text-amber-300 font-extrabold">${char} (${fingerNames[fingerCode]})</span>`;
+            } else {
+                // Regular character guidance instruction label
+                document.getElementById('active-finger-name').textContent = fingerNames[fingerCode] || "Home Row Thumb";
+            }
+
+            // Highlight core alphanumeric target keycap on visual keyboard
+            let keyIdElement = document.getElementById(`key-${lookupKey}`);
+            if (lookupKey === ' ') {
+                keyIdElement = document.getElementById('key- ');
+            }
+            if (keyIdElement) {
+                keyIdElement.classList.add('guide-active');
+            }
+
+            // Highlight core target finger pill in visual vector hands SVG
+            const activeFingerPill = document.getElementById(`visual-finger-${fingerCode}`);
+            if (activeFingerPill) {
+                activeFingerPill.classList.add('finger-active');
+            }
+        }
+
+        // Translates raw keydown keyboard events to specific visual key elements
+        function getKeyIdFromEvent(e) {
+            let key = e.key.toLowerCase();
+            if (key === ' ') return 'key- ';
+            if (e.code === 'ShiftLeft') return 'key-shiftleft';
+            if (e.code === 'ShiftRight') return 'key-shiftright';
+            if (key === 'backspace') return 'key-backspace';
+            if (key === 'enter') return 'key-enter';
+            // Translate the backslash character cleanly
+            if (key === '\\') return 'key-\\';
+            return 'key-' + key;
+        }
+
+        function setupKeyboardEventListeners() {
+            const container = document.getElementById('typing-text-container');
+            
+            // Physical Press Highlight Hook (Blue color trigger)
+            window.addEventListener('keydown', function(e) {
+                const keyId = getKeyIdFromEvent(e);
+                const keycapEl = document.getElementById(keyId);
+                if (keycapEl) {
+                    keycapEl.classList.add('key-pressed');
+                    
+                    // CRITICAL FAIL-SAFE:
+                    // In embedded Sites iframe layers, the window keyup might sometimes get dropped.
+                    // This automatically removes the pressed class after 150ms as a fallback.
+                    setTimeout(() => {
+                        keycapEl.classList.remove('key-pressed');
+                    }, 150);
+                }
+            });
+
+            // Clean Physical Press Highlight Hook immediately on key release
+            window.addEventListener('keyup', function(e) {
+                const keyId = getKeyIdFromEvent(e);
+                const keycapEl = document.getElementById(keyId);
+                if (keycapEl) {
+                    keycapEl.classList.remove('key-pressed');
+                }
+            });
+
+            // Clean all blue pressed highlights when window/site loses focus
+            window.addEventListener('blur', function() {
+                document.querySelectorAll('.kb-key').forEach(el => {
+                    el.classList.remove('key-pressed');
+                });
+            });
+
+            container.addEventListener('keydown', function(e) {
+                if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                }
+
+                if (!isPlaying && e.key.length === 1) {
+                    startTimer();
+                }
+
+                if (currentIndex >= targetText.length) return;
+
+                const expectedChar = targetText[currentIndex];
+                const typedChar = e.key;
+
+                if (e.key === 'Backspace') {
+                    if (currentIndex > 0) {
+                        currentIndex--;
+                        const prevSpan = document.getElementById(`char-${currentIndex}`);
+                        prevSpan.className = "text-slate-400 border-b-2 border-transparent";
+                        if (targetText[currentIndex] === ' ') {
+                            prevSpan.innerHTML = "&nbsp;";
+                        }
+                        highlightActiveChar();
+                        playSynthSound('click');
+                    }
+                    return;
+                }
+
+                if (e.key.length === 1) {
+                    typedCharactersCount++;
+                    const activeSpan = document.getElementById(`char-${currentIndex}`);
+                    
+                    if (typedChar === expectedChar) {
+                        activeSpan.className = "text-emerald-600 font-semibold border-b-2 border-emerald-500";
+                        playSynthSound('click');
+                    } else {
+                        activeSpan.className = "text-rose-600 font-bold border-b-2 border-rose-500 bg-rose-50";
+                        errorsCount++;
+                        playSynthSound('error');
+                    }
+
+                    currentIndex++;
+                    
+                    if (expectedChar === ' ') {
+                        playSynthSound('correct-word');
+                    }
+
+                    // Checks completion state and halts the timers instantly
+                    if (currentIndex >= targetText.length) {
+                        finishPractice();
+                    } else {
+                        highlightActiveChar();
+                    }
+
+                    updateRealTimeStats();
+                }
+            });
+        }
+
+        function startTimer() {
+            isPlaying = true;
+            startTime = new Date();
+            timerInterval = setInterval(() => {
+                const totalSeconds = Math.floor((new Date() - startTime) / 1000);
+                const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+                const secs = String(totalSeconds % 60).padStart(2, '0');
+                document.getElementById('stat-timer').textContent = `${mins}:${secs}`;
+                
+                updateRealTimeStats();
+            }, 1000);
+        }
+
+        function updateRealTimeStats() {
+            if (typedCharactersCount === 0) return;
+
+            const accuracy = Math.max(0, Math.min(100, Math.round(((typedCharactersCount - errorsCount) / typedCharactersCount) * 100)));
+            document.getElementById('stat-accuracy').textContent = `${accuracy}%`;
+
+            const progressPct = Math.round((currentIndex / targetText.length) * 100);
+            document.getElementById('stat-progress').textContent = `${progressPct}%`;
+            document.getElementById('stat-progress-bar').style.width = `${progressPct}%`;
+
+            const minutesElapsed = (new Date() - startTime) / 60000;
+            if (minutesElapsed > 0.05) {
+                const wpm = Math.round((currentIndex / 5) / minutesElapsed);
+                document.getElementById('stat-wpm').textContent = wpm;
+            }
+        }
+
+        function restartPractice() {
+            clearInterval(timerInterval);
+            isPlaying = false;
+            currentIndex = 0;
+            errorsCount = 0;
+            typedCharactersCount = 0;
+            startTime = null;
+            
+            document.getElementById('stat-wpm').textContent = '0';
+            document.getElementById('stat-accuracy').textContent = '100%';
+            document.getElementById('stat-timer').textContent = '00:00';
+            document.getElementById('stat-progress').textContent = '0%';
+            document.getElementById('stat-progress-bar').style.width = '0%';
+            
+            stopAudio(); // Halt reading speech immediately
+            buildTypingInterface();
+            setTimeout(() => {
+                const container = document.getElementById('typing-text-container');
+                if (container) container.focus();
+            }, 50);
+        }
+
+        function finishPractice() {
+            clearInterval(timerInterval);
+            isPlaying = false;
+            stopAudio(); // Clear Speech
+            playSynthSound('victory');
+
+            const accuracy = Math.max(0, Math.min(100, Math.round(((typedCharactersCount - errorsCount) / typedCharactersCount) * 100)));
+            const minutesElapsed = (new Date() - startTime) / 60000;
+            const wpm = minutesElapsed > 0 ? Math.round((currentIndex / 5) / minutesElapsed) : 0;
+
+            document.getElementById('final-wpm').textContent = `${wpm} WPM`;
+            document.getElementById('final-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('completion-modal').classList.remove('hidden');
+        }
+
+        // ==================== GEMINI AI INTEGRATION ENGINE ====================
+        async function generateWeeklyLessonsWithAI() {
+            const topic = document.getElementById('ai-topic').value.trim();
+            const yearGroup = document.getElementById('ai-year-group').value;
+            const genMode = document.getElementById('ai-gen-mode').value;
+
+            if (!topic) {
+                showBannerAlert("Please enter a topic or topic keyword first!", "error");
+                return;
+            }
+
+            // Spinner setup
+            document.getElementById('ai-spinner').classList.remove('hidden');
+            document.getElementById('btn-generate-ai').disabled = true;
+
+            const numTexts = genMode === "1" ? "exactly 1 lesson target" : "exactly 5 distinct days (Monday to Friday)";
+            const arraySize = genMode === "1" ? "exactly 1 object" : "exactly 5 objects";
+
+            const systemPrompt = `You are an expert UK primary school teacher specializing in the National Curriculum in England.
+Generate a sequence (${numTexts}) of short, age-appropriate typing practice texts.
+- Each text must align with the target English Year Group: ${yearGroup}.
+- Each text must teach crucial vocabulary about the specified Topic: "${topic}".
+- Spellings, terms and grammar must strictly reflect UK English conventions (e.g., colour, organise, circular, active, passive).
+- Keep length and complexity adjusted for the specified target Year Group:
+  * Years 1-2: 1 short, highly accessible simple sentence, 10-15 words total.
+  * Years 3-4: 1-2 compound sentences introducing expanding curriculum words, 15-25 words total.
+  * Years 5-6: 2-3 complex sentences with rigorous, ambitious vocabulary, 30-45 words total.
+Format the output STRICTLY as a JSON array containing ${arraySize}.`;
+
+            const userQuery = `Generate the curriculum-aligned morning typing sequence focusing on: "${topic}" for ${yearGroup}. Ensure the outputs strictly adhere to the schema provided.`;
+            
+            // Prioritised array of Google's Gemini models to attempt sequentially.
+            // If the first returns a 404 block for standard EEA/personal keys, the engine automatically attempts the GA stable build.
+            const candidateModels = [
+                "gemini-2.5-flash", 
+                "gemini-1.5-flash"
+            ];
+            
+            let success = false;
+            let lastError = "";
+
+            // Loop through each model automatically to prevent 404 blocks
+            for (let i = 0; i < candidateModels.length; i++) {
+                const currentModel = candidateModels[i];
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    "day": { "type": "STRING" },
+                                    "text": { "type": "STRING" },
+                                    "focusVocab": { "type": "STRING" }
+                                },
+                                "propertyOrdering": ["day", "text", "focusVocab"],
+                                "required": ["day", "text", "focusVocab"]
+                            }
+                        }
+                    },
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    }
+                };
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        const result = await response.json();
+                        const candidate = result.candidates?.[0];
+                        if (candidate && candidate.content?.parts?.[0]?.text) {
+                            let jsonText = candidate.content.parts[0].text;
+                            
+                            // Regex sanitize raw markdown wrappers if they were returned by standard models
+                            jsonText = jsonText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+                            
+                            weeklyLessons = JSON.parse(jsonText);
+                            success = true;
+                            break; // Successfully decoded JSON - stop attempting remaining candidate models!
+                        }
+                    } else {
+                        const errData = await response.json();
+                        lastError = errData?.error?.message || `HTTP Status ${response.status}`;
+                    }
+                } catch (e) {
+                    lastError = e.message;
+                }
+            }
+
+            if (!success) {
+                // Report explicit diagnostic details to the UI banner
+                showBannerAlert(`API Connection Issue: ${lastError}`, "error");
+            } else {
+                populateWeeklyDashboard();
+                showBannerAlert("AI Lesson Sequence Generated Successfully!", "success");
+            }
+
+            document.getElementById('ai-spinner').classList.add('hidden');
+            document.getElementById('btn-generate-ai').disabled = false;
+        }
+
+        function populateWeeklyDashboard() {
+            const container = document.getElementById('ai-weekly-container');
+            container.classList.remove('hidden');
+
+            const genMode = document.getElementById('ai-gen-mode').value;
+            const tabsContainer = document.getElementById('ai-tabs-container');
+            
+            if (genMode === "1") {
+                tabsContainer.classList.add('hidden');
+                if (weeklyLessons.length > 0) {
+                    showDayAI(weeklyLessons[0].day);
+                }
+            } else {
+                tabsContainer.classList.remove('hidden');
+                showDayAI('Monday');
+            }
+        }
+
+        function showDayAI(selectedDay) {
+            const genMode = document.getElementById('ai-gen-mode').value;
+            
+            if (genMode === "5") {
+                // Highlight correct day tab
+                document.querySelectorAll('.day-tab').forEach(tab => {
+                    tab.classList.remove('border-indigo-600', 'text-indigo-900', 'bg-indigo-50/50');
+                    tab.classList.add('border-transparent', 'text-slate-500');
+                });
+
+                const targetMap = {
+                    'Monday': 'tab-day-Mon',
+                    'Tuesday': 'tab-day-Tue',
+                    'Wednesday': 'tab-day-Wed',
+                    'Thursday': 'tab-day-Thu',
+                    'Friday': 'tab-day-Fri'
+                };
+
+                const activeTabId = targetMap[selectedDay];
+                if (activeTabId) {
+                    const tabEl = document.getElementById(activeTabId);
+                    tabEl.classList.remove('border-transparent', 'text-slate-500');
+                    tabEl.classList.add('border-b-2', 'border-indigo-600', 'text-indigo-900', 'bg-indigo-50/50');
+                }
+            }
+
+            // Find matching data in the generated weekly lessons
+            let dayData;
+            if (genMode === "1") {
+                dayData = weeklyLessons[0];
+            } else {
+                dayData = weeklyLessons.find(l => l.day.toLowerCase() === selectedDay.toLowerCase());
+            }
+            
+            if (!dayData) return;
+
+            // Fill visual content cards
+            document.getElementById('ai-day-text').textContent = dayData.text;
+            document.getElementById('ai-day-vocab').textContent = dayData.focusVocab;
+
+            // Generate Lesson Code and Bookmark URL Link
+            try {
+                // Safe UTF-8 Base64 encoding wrapper to prevent crashes on non-ASCII symbols like £
+                const encoded = btoa(unescape(encodeURIComponent(dayData.text)));
+                
+                // 1. Google Sites lesson code configuration
+                document.getElementById('ai-day-code').value = `SCH-TCH-${encoded}`;
+
+                // 2. Direct standalone classroom URL
+                const currentOrigin = window.location.origin + window.location.pathname;
+                document.getElementById('ai-day-url').value = `${currentOrigin}?text=${encoded}`;
+            } catch (e) {
+                console.error("Encoding error on day selection: ", e);
+            }
+        }
+    </script>
+</body>
+</html>
